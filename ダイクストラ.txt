@@ -1,193 +1,52 @@
-#include <bits/stdc++.h>
-using namespace std;
+struct Edge
+{
+	// 行先
+	int to;
 
-class Dijkstra {
-
-private:
-
-    using ll = long long;
-
-    struct Edge {
-        int to;
-        ll cost;
-    };
-
-    int N;
-
-    vector<vector<Edge>> G;
-
-    vector<ll> d;
-    vector<int> parent;
-
-    const ll INF = numeric_limits<ll>::max() / 4;
-
-    // Dijkstraを実行済みか
-    bool built = false;
-
-public:
-
-    // コンストラクタ
-    Dijkstra(int n) {
-        assert(n >= 0);
-
-        N = n;
-        G.resize(N);
-
-        d.assign(N, INF);
-        parent.assign(N, -1);
-    }
-
-    // 無向辺を追加
-    void add_edge(int a, int b, ll w) {
-        assert(0 <= a && a < N);
-        assert(0 <= b && b < N);
-        assert(w >= 0);
-
-        G[a].push_back({b, w});
-        G[b].push_back({a, w});
-
-        built = false;
-    }
-
-    // 有向辺を追加
-    void add_directed_edge(int a, int b, ll w) {
-        assert(0 <= a && a < N);
-        assert(0 <= b && b < N);
-        assert(w >= 0);
-
-        G[a].push_back({b, w});
-
-        built = false;
-    }
-
-    // ダイクストラ法
-    void dijkstra(int s) {
-        assert(0 <= s && s < N);
-
-        d.assign(N, INF);
-        parent.assign(N, -1);
-
-        // {距離, 頂点}
-        priority_queue<
-            pair<ll, int>,
-            vector<pair<ll, int>>,
-            greater<pair<ll, int>>
-        > que;
-
-        d[s] = 0;
-        que.push({0, s});
-
-        while (!que.empty()) {
-
-            auto [cost, v] = que.top();
-            que.pop();
-
-            // 古い情報ならスキップ
-            if (cost != d[v]) continue;
-
-            for (auto e : G[v]) {
-
-                int nv = e.to;
-                ll nc = e.cost;
-
-                // オーバーフロー防止
-                if (cost > INF - nc) continue;
-
-                // 更新できないならスキップ
-                if (d[nv] <= cost + nc) continue;
-
-                // 距離更新
-                d[nv] = cost + nc;
-
-                // 親頂点を記録
-                parent[nv] = v;
-
-                que.push({d[nv], nv});
-            }
-        }
-
-        built = true;
-    }
-
-    // 最短距離
-    // 到達不可能なら -1
-    ll dist(int v) const {
-        assert(built);
-        assert(0 <= v && v < N);
-
-        if (d[v] == INF) return -1;
-
-        return d[v];
-    }
-
-    // 到達可能か
-    bool reachable(int v) const {
-        assert(built);
-        assert(0 <= v && v < N);
-
-        return d[v] != INF;
-    }
-
-    // 親頂点
-    int get_parent(int v) const {
-        assert(built);
-        assert(0 <= v && v < N);
-
-        return parent[v];
-    }
-
-    // 最短経路復元
-    // 到達不可能なら空配列
-    vector<int> get_path(int t) const {
-        assert(built);
-        assert(0 <= t && t < N);
-
-        if (!reachable(t)) return {};
-
-        vector<int> path;
-
-        for (int v = t; v != -1; v = parent[v]) {
-            path.push_back(v);
-        }
-
-        reverse(path.begin(), path.end());
-
-        return path;
-    }
-
-    // 全頂点の距離
-    // 到達不可能な頂点は -1
-    vector<ll> get_all_dist() const {
-        assert(built);
-
-        vector<ll> res(N);
-
-        for (int i = 0; i < N; i++) {
-            res[i] = (d[i] == INF ? -1 : d[i]);
-        }
-
-        return res;
-    }
-
-    // 頂点数
-    int size() const {
-        return N;
-    }
-
-    // 隣接リスト取得
-    const vector<Edge>& operator[](int v) const {
-        assert(0 <= v && v < N);
-
-        return G[v];
-    }
+	// コスト
+	int cost;
 };
 
+using Graph = std::vector<std::vector<Edge>>;
 
+// { distance, from }
+using Pair = std::pair<long long, int>;
 
+// ダイクストラ法 (1.1 基本実装)
+// distances は頂点数と同じサイズ, 全要素 INF で初期化しておく
+void Dijkstra(const Graph& graph, std::vector<long long>& distances, int startIndex)
+{
+	// 「現時点での最短距離, 頂点」の順に取り出す priority_queue
+	// デフォルトの priority_queue は降順に取り出すため std::greater を使う
+	std::priority_queue<Pair, std::vector<Pair>, std::greater<Pair>> q;
+	q.emplace((distances[startIndex] = 0), startIndex);
 
+	while (!q.empty())
+	{
+		const long long distance = q.top().first;
+		const int from = q.top().second;
+		q.pop();
 
+		// 最短距離でなければ処理しない
+		if (distances[from] < distance)
+		{
+			continue;
+		}
 
+		// 現在の頂点からの各辺について
+		for (const auto& edge : graph[from])
+		{
+			// to までの新しい距離
+			const long long d = (distances[from] + edge.cost);
 
+			// d が現在の記録より小さければ更新
+			if (d < distances[edge.to])
+			{
+				q.emplace((distances[edge.to] = d), edge.to);
+			}
+		}
+	}
+}
 
 
 
@@ -203,203 +62,34 @@ public:
 
 
 
-int main() {
 
-    // =================================
-    // 1. グラフの作成
-    // =================================
 
-    Dijkstra graph(7);
 
-    // 無向辺
-    graph.add_edge(0, 1, 4);
-    graph.add_edge(0, 2, 2);
-    graph.add_edge(1, 2, 1);
-    graph.add_edge(1, 3, 5);
-    graph.add_edge(2, 3, 8);
-    graph.add_edge(2, 4, 10);
-    graph.add_edge(3, 4, 2);
+int main()
+{
+	int V, E, r;
+	std::cin >> V >> E >> r;
 
-    // 有向辺
-    graph.add_directed_edge(4, 5, 3);
+	Graph graph(V);
+	while (E--)
+	{
+		int s, t, d;
+		std::cin >> s >> t >> d;
+		graph[s].push_back({ t, d });
+	}
 
+	std::vector<long long> distances(V, INF);
+	Dijkstra(graph, distances, r);
 
-    // =================================
-    // 2. 頂点数の取得
-    // =================================
-
-    cout << "頂点数: " << graph.size() << endl;
-
-
-    // =================================
-    // 3. 隣接リストの取得
-    // =================================
-
-    cout << "\n--- 隣接リスト ---" << endl;
-
-    for (int i = 0; i < graph.size(); i++) {
-
-        cout << i << ": ";
-
-        for (auto e : graph[i]) {
-            cout << "(" << e.to << ", "
-                 << e.cost << ") ";
-        }
-
-        cout << endl;
-    }
-
-
-    // =================================
-    // 4. Dijkstra実行
-    // =================================
-
-    int start = 0;
-    int goal = 5;
-
-    graph.dijkstra(start);
-
-
-    // =================================
-    // 5. 全頂点の最短距離
-    // =================================
-
-    cout << "\n--- 最短距離 ---" << endl;
-
-    for (int i = 0; i < graph.size(); i++) {
-
-        cout << "dist[" << i << "] = "
-             << graph.dist(i) << endl;
-    }
-
-
-    // =================================
-    // 6. 全頂点の距離を一括取得
-    // =================================
-
-    cout << "\n--- 全距離の取得 ---" << endl;
-
-    vector<long long> all_dist = graph.get_all_dist();
-
-    for (auto x : all_dist) {
-        cout << x << " ";
-    }
-
-    cout << endl;
-
-
-    // =================================
-    // 7. 到達可能判定
-    // =================================
-
-    cout << "\n--- 到達可能判定 ---" << endl;
-
-    for (int i = 0; i < graph.size(); i++) {
-
-        if (graph.reachable(i)) {
-            cout << i << ": 到達可能" << endl;
-        }
-        else {
-            cout << i << ": 到達不可能" << endl;
-        }
-    }
-
-
-    // =================================
-    // 8. 親頂点の取得
-    // =================================
-
-    cout << "\n--- 親頂点 ---" << endl;
-
-    for (int i = 0; i < graph.size(); i++) {
-
-        cout << "parent[" << i << "] = "
-             << graph.get_parent(i) << endl;
-    }
-
-
-    // =================================
-    // 9. 最短経路の復元
-    // =================================
-
-    cout << "\n--- 経路復元 ---" << endl;
-
-    vector<int> path = graph.get_path(goal);
-
-    if (path.empty()) {
-
-        cout << "経路なし" << endl;
-
-    }
-    else {
-
-        cout << "経路: ";
-
-        for (int i = 0; i < (int)path.size(); i++) {
-
-            if (i > 0) cout << " -> ";
-
-            cout << path[i];
-        }
-
-        cout << endl;
-
-        cout << "最短距離: "
-             << graph.dist(goal) << endl;
-    }
-
-
-    // =================================
-    // 10. 到達不可能な頂点への経路復元
-    // =================================
-
-    cout << "\n--- 到達不可能な頂点 ---" << endl;
-
-    path = graph.get_path(6);
-
-    if (path.empty()) {
-        cout << "経路なし" << endl;
-    }
-
-
-    // =================================
-    // 11. 別のスタート地点から再度実行
-    // =================================
-
-    cout << "\n--- 再度Dijkstra ---" << endl;
-
-    graph.dijkstra(3);
-
-    for (int i = 0; i < graph.size(); i++) {
-
-        cout << "dist[" << i << "] = "
-             << graph.dist(i) << endl;
-    }
-
-
-    // =================================
-    // 12. 再度経路復元
-    // =================================
-
-    cout << "\n--- 再度経路復元 ---" << endl;
-
-    path = graph.get_path(0);
-
-    if (path.empty()) {
-
-        cout << "経路なし" << endl;
-
-    }
-    else {
-
-        for (int i = 0; i < (int)path.size(); i++) {
-
-            if (i > 0) cout << " -> ";
-
-            cout << path[i];
-        }
-
-        cout << endl;
-    }
-
+	for (const auto& distance : distances)
+	{
+		if (distance == INF)
+		{
+			std::cout << "INF\n";
+		}
+		else
+		{
+			std::cout << distance << '\n';
+		}
+	}
 }
