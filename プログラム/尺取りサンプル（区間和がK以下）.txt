@@ -1,0 +1,50 @@
+
+#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+
+    int N;
+    long long K;
+    cin >> N >> K;
+
+    vector<long long> a(N);
+
+    for (int i = 0; i < N; i++) {
+        cin >> a[i];
+    }
+
+    // 区間和
+    long long sum = 0;
+
+    // 右端
+    int r = 0;
+
+    // 答え
+    long long ans = 0;
+
+    for (int l = 0; l < N; l++) {
+
+        // 区間和がK以下である限り右端を伸ばす
+        while (r < N && sum + a[r] <= K) {
+
+            sum += a[r];
+            r++;
+        }
+
+        // 条件を満たす区間数を加算
+        ans += r - l;
+
+        // 左端を削除
+        if (l < r) {
+            sum -= a[l];
+        }
+        else {
+            r++;
+        }
+    }
+
+    cout << ans << endl;
+
+    return 0;
+}

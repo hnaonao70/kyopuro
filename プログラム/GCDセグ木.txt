@@ -1,0 +1,168 @@
+template<typename T>
+class GCDSegmentTree {
+
+private:
+    int n, size_;
+    vector<T> dat;
+
+    T e() {
+        return T(0);
+    }
+
+    T op(T a, T b) {
+        return gcd(a, b);
+    }
+
+public:
+
+    GCDSegmentTree(int N) {
+        init(N);
+    }
+
+    GCDSegmentTree(vector<T> a) {
+        init(a);
+    }
+
+    void init(int N) {
+        assert(N >= 0);
+
+        size_ = N;
+        n = 1;
+
+        while (n < N) n <<= 1;
+
+        dat.assign(2 * n - 1, e());
+    }
+
+    void init(vector<T> a) {
+        init((int)a.size());
+
+        for (int i = 0; i < size_; i++) {
+            dat[n + i - 1] = a[i];
+        }
+
+        for (int k = n - 2; k >= 0; k--) {
+            dat[k] = op(dat[2 * k + 1], dat[2 * k + 2]);
+        }
+    }
+
+    // 1点更新
+    void set(int k, T x) {
+        assert(0 <= k && k < size_);
+
+        k += n - 1;
+        dat[k] = x;
+
+        while (k > 0) {
+            k = (k - 1) / 2;
+            dat[k] = op(dat[2 * k + 1], dat[2 * k + 2]);
+        }
+    }
+
+    // 1点取得
+    T get(int k) {
+        assert(0 <= k && k < size_);
+        return dat[n + k - 1];
+    }
+
+    // 区間GCD [l, r)
+    T prod(int l, int r) {
+        assert(0 <= l && l <= r && r <= size_);
+
+        T L = e(), R = e();
+
+        l += n - 1;
+        r += n - 1;
+
+        while (l < r) {
+            if (l % 2 == 0) {
+                L = op(L, dat[l]);
+                l++;
+            }
+
+            if (r % 2 == 0) {
+                r--;
+                R = op(dat[r], R);
+            }
+
+            l = (l - 1) / 2;
+            r = (r - 1) / 2;
+        }
+
+        return op(L, R);
+    }
+
+    T get_gcd(int l, int r) {
+        return prod(l, r);
+    }
+
+    T all_gcd() {
+        return dat[0];
+    }
+
+    int size() {
+        return size_;
+    }
+};
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+// ==================================
+// 使用例
+// ==================================
+
+int main() {
+
+    vector<long long> a = {12, 18, 24, 30, 36, 42};
+
+    GCDSegmentTree<long long> seg(a);
+
+    // サイズ
+    cout << seg.size() << '\n';       // 6
+
+    // 1点取得
+    cout << seg.get(2) << '\n';       // 24
+
+    // 区間GCD
+    cout << seg.get_gcd(0, 6) << '\n'; // 6
+    cout << seg.get_gcd(1, 4) << '\n'; // 6
+
+    // 全体GCD
+    cout << seg.all_gcd() << '\n';     // 6
+
+    // 1点更新
+    seg.set(2, 15);
+
+    // 更新後の値
+    cout << seg.get(2) << '\n';       // 15
+
+    // 更新後のGCD
+    cout << seg.get_gcd(0, 6) << '\n'; // 3
+    cout << seg.all_gcd() << '\n';     // 3
+
+    return 0;
+}

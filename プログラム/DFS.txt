@@ -1,0 +1,35 @@
+#include <bits/stdc++.h>
+using namespace std;
+
+
+vector<vector<int>> G;
+vector<bool> visited;
+
+void dfs(int v) {
+    visited[v] = true;
+    //cout << v << " ";
+
+    for (int nv : G[v]) {
+        if (visited[nv]) continue;
+        dfs(nv);
+    }
+}
+
+int main() {
+    int N = 6;
+
+    G.resize(N);
+    visited.resize(N, false);
+
+    // 辺の追加（無向グラフ）
+    G[0].push_back(1);
+    G[0].push_back(2);
+    G[1].push_back(3);
+    G[1].push_back(4);
+    G[2].push_back(5);
+
+    // 頂点0からDFS
+    dfs(0);
+
+    cout << endl;
+}

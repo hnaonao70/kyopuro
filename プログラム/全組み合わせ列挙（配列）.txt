@@ -1,0 +1,42 @@
+＝＝＝下から上＝＝＝
+
+vector<int> v={1,2,3,4};
+    do{
+        for(int i=0; i<4; i++){
+            cout<<v[i];
+            if(i!=3)cout<<" ";
+        }
+        cout<<endl;
+    }while(next_permutation(v.begin(),v.end()));
+    return 0;
+
+出力
+1 2 3 4
+1 2 4 3
+1 3 2 4
+1 3 4 2
+//...(順列が生成されるが長いので割愛)
+4 3 1 2
+4 3 2 1
+
+
+＝＝＝上から下＝＝＝
+
+vector<int> v={4,3,2,1};
+    do{
+        for(int i=0; i<4; i++){
+            cout<<v[i];
+            if(i!=3)cout<<" ";
+        }
+        cout<<endl;
+    }while(prev_permutation(v.begin(),v.end()));
+    return 0;
+
+出力
+4 3 2 1
+4 3 1 2
+4 2 3 1
+（割愛）
+1 3 2 4
+1 2 4 3
+1 2 3 4

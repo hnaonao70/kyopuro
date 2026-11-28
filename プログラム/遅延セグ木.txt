@@ -1,0 +1,256 @@
+
+#include <bits/stdc++.h>
+using namespace std;
+
+template<typename T>
+class LazySegmentTree {
+
+private:
+    struct S {
+        T sum, mn, mx;
+        int len;
+    };
+
+    struct F {
+        bool has_set;
+        T set_val, add_val;
+    };
+
+    int n, size_;
+    vector<S> dat;
+    vector<F> lazy;
+
+    S e() {
+        return {T(0), numeric_limits<T>::max(),
+                numeric_limits<T>::lowest(), 0};
+    }
+
+    F id() {
+        return {false, T(0), T(0)};
+    }
+
+    S op(S a, S b) {
+        return {
+            a.sum + b.sum,
+            min(a.mn, b.mn),
+            max(a.mx, b.mx),
+            a.len + b.len
+        };
+    }
+
+    S mapping(F f, S x) {
+        if (x.len == 0) return x;
+
+        if (f.has_set) {
+            T v = f.set_val + f.add_val;
+            return {v * x.len, v, v, x.len};
+        }
+
+        return {
+            x.sum + f.add_val * x.len,
+            x.mn + f.add_val,
+            x.mx + f.add_val,
+            x.len
+        };
+    }
+
+    F composition(F f, F g) {
+        if (f.has_set) return f;
+
+        g.add_val += f.add_val;
+        return g;
+    }
+
+    void push(int k) {
+        if (lazy[k].has_set || lazy[k].add_val != T(0)) {
+            all_apply(2 * k + 1, lazy[k]);
+            all_apply(2 * k + 2, lazy[k]);
+            lazy[k] = id();
+        }
+    }
+
+    void all_apply(int k, F f) {
+        dat[k] = mapping(f, dat[k]);
+        lazy[k] = composition(f, lazy[k]);
+    }
+
+    void update(int k) {
+        dat[k] = op(dat[2 * k + 1], dat[2 * k + 2]);
+    }
+
+    void apply(int a, int b, F f,
+               int k, int l, int r) {
+        if (r <= a || b <= l) return;
+
+        if (a <= l && r <= b) {
+            all_apply(k, f);
+            return;
+        }
+
+        push(k);
+
+        int m = (l + r) / 2;
+
+        apply(a, b, f, 2 * k + 1, l, m);
+        apply(a, b, f, 2 * k + 2, m, r);
+
+        update(k);
+    }
+
+    S prod(int a, int b, int k, int l, int r) {
+        if (r <= a || b <= l) return e();
+
+        if (a <= l && r <= b) {
+            return dat[k];
+        }
+
+        push(k);
+
+        int m = (l + r) / 2;
+
+        return op(
+            prod(a, b, 2 * k + 1, l, m),
+            prod(a, b, 2 * k + 2, m, r)
+        );
+    }
+
+public:
+    void init(int N) {
+        size_ = N;
+        n = 1;
+
+        while (n < N) n <<= 1;
+
+        dat.assign(2 * n - 1, e());
+        lazy.assign(2 * n - 1, id());
+
+        for (int i = 0; i < n; i++) {
+            dat[n + i - 1].len = (i < N ? 1 : 0);
+        }
+    }
+
+    void init(vector<T> a) {
+        init((int)a.size());
+
+        for (int i = 0; i < size_; i++) {
+            dat[n + i - 1] = {a[i], a[i], a[i], 1};
+        }
+
+        for (int k = n - 2; k >= 0; k--) {
+            update(k);
+        }
+    }
+
+    LazySegmentTree(int N) {
+        init(N);
+    }
+
+    LazySegmentTree(vector<T> a) {
+        init(a);
+    }
+
+    // 区間加算 [l, r)
+    void apply(int l, int r, T x) {
+        assert(0 <= l && l <= r && r <= size_);
+        apply(l, r, F{false, T(0), x}, 0, 0, n);
+    }
+
+    // 区間代入 [l, r)
+    void update(int l, int r, T x) {
+        assert(0 <= l && l <= r && r <= size_);
+        apply(l, r, F{true, x, T(0)}, 0, 0, n);
+    }
+
+    // 1点加算
+    void add(int k, T x) {
+        apply(k, k + 1, x);
+    }
+
+    // 1点代入
+    void set(int k, T x) {
+        update(k, k + 1, x);
+    }
+
+    // 1点取得
+    T get(int k) {
+        return prod(k, k + 1).sum;
+    }
+
+    // 区間情報取得
+    S prod(int l, int r) {
+        assert(0 <= l && l <= r && r <= size_);
+        return prod(l, r, 0, 0, n);
+    }
+
+    // 区間和
+    T get_sum(int l, int r) {
+        return prod(l, r).sum;
+    }
+
+    // 区間最小値
+    T get_min(int l, int r) {
+        return prod(l, r).mn;
+    }
+
+    // 区間最大値
+    T get_max(int l, int r) {
+        return prod(l, r).mx;
+    }
+
+    // 全体の情報
+    T all_sum() { return dat[0].sum; }
+    T all_min() { return dat[0].mn; }
+    T all_max() { return dat[0].mx; }
+
+    int size() { return size_; }
+};
+
+// ==================================
+// 使用例
+// ==================================
+
+int main() {
+    vector<long long> a = {1, 2, 3, 4, 5};
+
+    LazySegmentTree<long long> seg(a);
+
+    // 初期配列
+    // [1, 2, 3, 4, 5]
+
+    // ① 区間加算
+    seg.apply(1, 4, 10);
+    // [1, 12, 13, 14, 5]
+
+    cout << seg.get_sum(0, 5) << '\n'; // 45
+    cout << seg.get_min(0, 5) << '\n'; // 1
+    cout << seg.get_max(0, 5) << '\n'; // 14
+
+    // ② 区間代入
+    seg.update(1, 4, 7);
+    // [1, 7, 7, 7, 5]
+
+    cout << seg.get_sum(0, 5) << '\n'; // 27
+
+    // ③ 1点加算
+    seg.add(0, 100);
+    // [101, 7, 7, 7, 5]
+
+    // ④ 1点代入
+    seg.set(4, 50);
+    // [101, 7, 7, 7, 50]
+
+    // ⑤ 1点取得
+    cout << seg.get(0) << '\n'; // 101
+
+    // ⑥ 区間取得
+    cout << seg.get_sum(1, 4) << '\n'; // 21
+    cout << seg.get_min(0, 5) << '\n'; // 7
+    cout << seg.get_max(0, 5) << '\n'; // 101
+
+    // ⑦ 全体取得
+    cout << seg.all_sum() << '\n'; // 172
+    cout << seg.all_min() << '\n'; // 7
+    cout << seg.all_max() << '\n'; // 101
+
+    return 0;
+}

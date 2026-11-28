@@ -1,0 +1,42 @@
+＝＝素因数分解プログラム＝＝
+
+使い方
+まず、sieve()を実行してMAXN以下のそれぞれの整数の最少素因数（割ることのできる最小の素因数）
+例：2を割れる最小の素数は2、3は3，4は2みたく記録する
+
+factorは与えられたｎを素因数分解し、素数をvector<int>resに記録する
+
+処理の流れ(例60)
+60を最少素因数で割り、最少素因数(2)をresに保存
+↓
+その時の商である30を30の最少素因数(2)で割り、resに保存
+↓
+その時の商である15を～
+みたく繰り返して素因数分解する
+
+// ===== SPF (Smallest Prime Factor) =====
+
+
+const int MAXN = 100000;
+int spf[MAXN + 1];
+//O(MAXN × log(log(MAXN)))
+void sieve() {
+    for (int i = 0; i <= MAXN; i++) spf[i] = i;
+    for (int i = 2; i * i <= MAXN; i++) {
+        if (spf[i] == i) {
+            for (int j = i * i; j <= MAXN; j += i) {
+                if (spf[j] == j) spf[j] = i;
+            }
+        }
+    }
+}
+//計算量O(log n)
+vector<int> factor(int n) {
+    vector<int> res;
+    while (n > 1) {
+        int p = spf[n];
+        res.push_back(p);
+        while (n % p == 0) n /= p;
+    }
+    return res;
+}

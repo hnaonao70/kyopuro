@@ -1,0 +1,24 @@
+int l = 0;
+int r = N;
+
+// K以上となる最初の位置を探す
+while (l < r) {
+
+    int mid = (l + r) / 2;
+
+    if (a[mid] >= K) {
+        r = mid;
+    }
+    else {
+        l = mid + 1;
+    }
+}
+
+// lが答え
+if (l == N) {
+    cout << "見つからない" << endl;
+}
+else {
+    cout << l << endl;
+    cout << a[l] << endl;
+}
